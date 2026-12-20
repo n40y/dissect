@@ -1,0 +1,5 @@
+[[combinaison]]
+nom = "Règle de test"
+apis = ["CreateProcessW", "TerminateProcess"]
+niveau = "faible"
+explication = "Règle de test: doit s'afficher sur Notepad."

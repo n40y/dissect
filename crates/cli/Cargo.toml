@@ -1,0 +1,9 @@
+[package]
+name = "dissect-cli"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+dissect-core = { path = "../core" }
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }

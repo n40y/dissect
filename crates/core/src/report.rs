@@ -1,0 +1,1 @@
+// Schéma JSON canonique + preuves (adresses)

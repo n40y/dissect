@@ -1,0 +1,10 @@
+/target
+
+# Échantillons binaires : ne jamais les versionner
+/testdata/*
+!/testdata/.gitkeep
+*.exe
+*.dll
+*.sys
+*.bin
+*.sample

@@ -1,0 +1,11 @@
+[[api]]
+nom = "WriteProcessMemory"
+categorie = "Processus"
+explication = "Écrit dans la mémoire d'un autre programme."
+poids = 2
+
+[[combinaison]]
+nom = "Injection de code"
+apis = ["VirtualAllocEx", "WriteProcessMemory", "CreateRemoteThread"]
+explication = "Réserve de la mémoire dans un autre programme, y écrit du code, puis le lance: technique classique d'injection."
+niveau = "eleve"
