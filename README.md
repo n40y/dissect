@@ -2,6 +2,10 @@
 
 # dissect
 
+![Rust](https://img.shields.io/badge/Rust-2021-orange?style=for-the-badge&logo=rust&logoColor=white)
+
+**Built on:** [capa](https://github.com/mandiant/capa) · [FLOSS](https://github.com/mandiant/flare-floss)
+
 A **static** analyzer for executables, written in Rust, for defensive security.
 
 The goal: understand in depth, and automatically, what a program does **without ever running it**, and state clearly what is proven, what is inferred and what remains unknown.
