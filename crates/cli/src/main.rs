@@ -53,7 +53,33 @@ fn main() -> Result<()> {
             capacites.sort_by(|a, b| a.categorie.cmp(&b.categorie));
             println!("Capacités ({}) :", capacites.len());
             for c in &capacites {
-                println!("  [{}] {} ({} adresse(s))", c.categorie, c.nom, c.adresses.len());
+                let adresses: Vec<String> = c.adresses.iter().take(3).map(|a| format!("{a:#x}")).collect();
+                let ou = if adresses.is_empty() { "fichier entier".to_string() } else { adresses.join(", ") };
+                println!("  [{}] {} ({})", c.categorie, c.nom, ou);
+            }
+        }
+        Err(e) => println!("Angle mort : {e}"),
+    }
+
+    println!("\nAnalyse FLOSS en cours...");
+    match dissect_core::floss::lancer(&args.fichier, Path::new("raw")) {
+        Ok(chaines) => {
+            println!("Chaînes extraites : {}", chaines.len());
+
+            let cachees: Vec<_> = chaines.iter().filter(|c| c.genre != "statique").collect();
+            println!("Chaînes reconstruites ou décodées ({}) :", cachees.len());
+            for c in cachees.iter().take(20) {
+                // {:?} neutralise les caractères de contrôle venant du fichier analysé
+                println!("  [{}] {:?} (fonction {:#x})", c.genre, c.texte, c.position.unwrap_or(0));
+            }
+
+            let adresses: Vec<_> = chaines
+                .iter()
+                .filter(|c| dissect_core::floss::ressemble_a_une_adresse(&c.texte))
+                .collect();
+            println!("URL ou adresses IP possibles ({}) :", adresses.len());
+            for c in adresses.iter().take(20) {
+                println!("  [{}] {:?} ({:#x})", c.genre, c.texte, c.position.unwrap_or(0));
             }
         }
         Err(e) => println!("Angle mort : {e}"),
