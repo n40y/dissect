@@ -6,6 +6,7 @@ pub mod loader;
 pub mod regles;
 pub mod capa;
 pub mod floss;
+pub mod report;
 mod outils;
 
 // pub mod cfg;

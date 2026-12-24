@@ -3,7 +3,7 @@
 
 use crate::loader::Import;
 use anyhow::{Context, Result};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::path::Path;
 use std::collections::HashSet;
 
@@ -22,7 +22,7 @@ pub struct RegleApi {
     pub explication: String,
 }
 
-#[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Deserialize, Serialize, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "lowercase")]
 pub enum Niveau {
     Faible, 
@@ -39,7 +39,7 @@ pub struct Combinaison {
 }
 
 /// un résultat d'analyse avec ses preuves
-#[derive(Debug)]
+#[derive(Debug, Serialize)]
 pub struct Constat {
     pub niveau: Niveau,
     pub titre: String,

@@ -2,6 +2,7 @@ use crate::outils;
 use serde_json::Value;
 use std::{net::Ipv4Addr, path::Path};
 
+#[derive(serde::Serialize)]
 pub struct Chaine {
     /// "statique", "pile", "compacte" ou "décodée"
     pub genre: &'static str,

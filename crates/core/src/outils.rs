@@ -31,3 +31,10 @@ pub fn lancer_json(nom: &str, fichier: &Path, dossier: &Path, limite_s: u64) -> 
 
     fs::read_to_string(&sortie).map_err(|e| e.to_string())
 }
+
+/// Première ligne de `nom --version`, si l'outil répond.
+pub fn version(nom: &str) -> Option<String> {
+    let s = Command::new(nom).arg("--version").output().ok()?;
+    let texte = if s.stdout.is_empty() { s.stderr } else { s.stdout };
+    String::from_utf8_lossy(&texte).lines().next().map(str::to_string)
+}

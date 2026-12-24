@@ -2,6 +2,7 @@ use crate::outils;
 use serde_json::Value;
 use std::path::Path;
 
+#[derive(serde::Serialize)]
 pub struct Capacite {
     pub nom: String,
     pub categorie: String,

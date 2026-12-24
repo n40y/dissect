@@ -1,6 +1,7 @@
 //! crates/core/src/loader.rs
 
 use anyhow::{bail, Context, Result};
+use serde::Serialize;
 use object::{Object, ObjectSection};
 use sha2::{Digest, Sha256};
 use std::path::Path;
@@ -8,7 +9,7 @@ use std::path::Path;
 /// Refuse de lire le fichier si on dépasse la taille maximum.
 const TAILLE_MAX: u64 = 256 * 1024 * 1024;
 
-#[derive(Debug)]
+#[derive(Debug, Serialize)]
 pub struct Section {
     pub nom: String,
     pub adresse: u64,
@@ -16,13 +17,13 @@ pub struct Section {
     pub entropie: f64,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Serialize)]
 pub struct Import {
     pub bibliotheque: String,
     pub fonction: String,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Serialize)]
 pub struct InfoBinaire {
     pub sha256: String,
     pub format: String,

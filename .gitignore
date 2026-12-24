@@ -9,3 +9,4 @@
 *.bin
 *.sample
 /raw/
+/rapport.json

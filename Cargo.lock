@@ -170,6 +170,7 @@ dependencies = [
  "anyhow",
  "clap",
  "dissect-core",
+ "serde_json",
 ]
 
 [[package]]
