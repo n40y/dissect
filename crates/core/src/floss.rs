@@ -7,8 +7,12 @@ pub struct Chaine {
     /// "statique", "pile", "compacte" ou "décodée"
     pub genre: &'static str,
     pub texte: String,
-    /// Décalage dans le fichier (statique) ou adresse de la fonction (autres)
-    pub position: Option<u64>,
+    /// Chaînes statiques : emplacement en octets dans le fichier
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub decalage_fichier: Option<u64>,
+    /// Autres chaînes : adresse de la fonction qui les construit ou les décode
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub adresse_fonction: Option<u64>,
 }
 
 pub fn lancer(fichier: &Path, dossier: &Path) -> Result<Vec<Chaine>, String> {
@@ -31,7 +35,14 @@ pub fn lire(json: &str) -> Result<Vec<Chaine>, String> {
     for (cle, genre, champ) in familles {
         for c in chaines.get(cle).and_then(Value::as_array).into_iter().flatten() {
             if let Some(texte) = c["string"].as_str() {
-                resultat.push(Chaine { genre, texte: texte.to_string(), position: c[champ].as_u64() });
+                let valeur = c[champ].as_u64();
+                let statique = genre == "statique";
+                resultat.push(Chaine {
+                    genre,
+                    texte: texte.to_string(),
+                    decalage_fichier: valeur.filter(|_| statique),
+                    adresse_fonction: valeur.filter(|_| !statique),
+                });
             }
         }
     }
@@ -60,7 +71,10 @@ mod tests {
             "stack_strings":[{"string":"Lucida C","function":4096}]}}"#;
         let c = lire(json).unwrap();
         assert_eq!(c.len(), 2);
-        assert_eq!(c[0].position, Some(77));
+        assert_eq!(c[0].decalage_fichier, Some(77));
+        assert_eq!(c[0].adresse_fonction, None);
+        assert_eq!(c[1].decalage_fichier, None);
+        assert_eq!(c[1].adresse_fonction, Some(4096));
         assert_eq!(c[1].genre, "pile");
     }
 
