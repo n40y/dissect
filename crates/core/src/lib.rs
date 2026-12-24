@@ -4,6 +4,7 @@
 
 pub mod loader;
 pub mod regles;
+pub mod capa;
 
 // pub mod cfg;
 // pub mod ir;

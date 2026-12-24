@@ -9,3 +9,5 @@ object = "0.36"
 sha2 = "0.10"
 serde = { version = "1", features = ["derive"] }
 toml = "0.8"
+serde_json = "1.0.157"
+wait-timeout = "0.2.1"

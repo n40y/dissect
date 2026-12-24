@@ -5,7 +5,7 @@
 use anyhow::Result;
 use clap::Parser;
 use dissect_core::regles::{self, Niveau};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[derive(Parser)]
 #[command(about = "Analyse statique d'un exécutable (il n'est jamais lancé)")]
@@ -44,6 +44,19 @@ fn main() -> Result<()> {
         println!("  [{}] {}", etiquette(c.niveau), c.titre);
         println!("      {}", c.explication);
         println!("      Preuves : {}", c.preuves.join(", "));
+    }
+
+    // capa est long : on prévient avant de le lancer
+    println!("\nAnalyse capa en cours...");
+    match dissect_core::capa::lancer(&args.fichier, Path::new("raw")) {
+        Ok(mut capacites) => {
+            capacites.sort_by(|a, b| a.categorie.cmp(&b.categorie));
+            println!("Capacités ({}) :", capacites.len());
+            for c in &capacites {
+                println!("  [{}] {} ({} adresse(s))", c.categorie, c.nom, c.adresses.len());
+            }
+        }
+        Err(e) => println!("Angle mort : {e}"),
     }
 
     println!("\nSections :");
