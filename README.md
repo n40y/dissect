@@ -1,31 +1,35 @@
+**English** | [Français](README.fr.md)
+
 # dissect
 
-Analyseur **statique** d'exécutables, écrit en Rust, pour la défense informatique.
+A **static** analyzer for executables, written in Rust, for defensive security.
 
-L'objectif : comprendre en profondeur et de façon automatisée ce que fait un programme, **sans jamais l'exécuter**, et dire clairement ce qui est prouvé, ce qui est déduit et ce qui reste inconnu.
+The goal: understand in depth, and automatically, what a program does **without ever running it**, and state clearly what is proven, what is inferred and what remains unknown.
 
-> Projet en cours de développement. La section [État d'avancement](#état-davancement) distingue ce qui fonctionne de ce qui est prévu.
+> Work in progress. See [Project status](#project-status) for what works today and what is planned.
+>
+> Command-line messages, option names, rules and report fields are currently in French.
 
-## Fonctionnement actuel
+## How it works today
 
 ```
-fichier ──> 1. Identité (Rust) ──> 2. Règles sur les imports ──> 3. capa ──> 4. FLOSS ──> rapport.json
+file ──> 1. Identity (Rust) ──> 2. Import rules ──> 3. capa ──> 4. FLOSS ──> rapport.json
 ```
 
-1. **Identité** : SHA-256, format, architecture, point d'entrée, sections avec leur entropie, imports. Les fichiers de plus de 256 Mio sont refusés.
-2. **Règles** : les imports sont croisés avec des combinaisons de fonctions décrites en TOML. Une combinaison ne se déclenche que si **toutes** ses fonctions sont importées.
-3. **capa** : liste les capacités du programme (ce qu'il sait faire) et leurs emplacements.
-4. **FLOSS** : extrait les chaînes, y compris celles construites ou décodées par le programme. dissect met en avant les chaînes reconstruites et les URL ou adresses IPv4 possibles.
+1. **Identity**: SHA-256, format, architecture, entry point, sections with their entropy, imports. Files larger than 256 MiB are rejected.
+2. **Rules**: imports are matched against function combinations written in TOML. A combination only triggers if **all** of its functions are imported.
+3. **capa**: lists the program's capabilities (what it can do) and where they are.
+4. **FLOSS**: extracts strings, including those built or decoded by the program. dissect highlights reconstructed strings and possible URLs or IPv4 addresses.
 
-capa et FLOSS sont lancés avec une limite de 300 s chacun. Si l'un d'eux échoue ou est absent, l'analyse continue et l'échec est noté dans les **angles morts** du rapport.
+capa and FLOSS each have a 300 s time limit. If one of them fails or is missing, the analysis continues and the failure is recorded in the report's **blind spots**.
 
 ## Installation
 
-Prérequis :
+Requirements:
 
-- [Rust et Cargo](https://rustup.rs/)
-- [capa](https://github.com/mandiant/capa), accessible dans le `PATH` sous le nom `capa`
-- [FLOSS](https://github.com/mandiant/flare-floss), accessible dans le `PATH` sous le nom `floss` (fichiers Windows PE)
+- [Rust and Cargo](https://rustup.rs/)
+- [capa](https://github.com/mandiant/capa), available in your `PATH` as `capa`
+- [FLOSS](https://github.com/mandiant/flare-floss), available in your `PATH` as `floss` (Windows PE files)
 
 ```bash
 git clone https://github.com/n40y/dissect
@@ -33,100 +37,100 @@ cd dissect
 cargo build --release
 ```
 
-## Utilisation
+## Usage
 
-Lancer la commande depuis la racine du dépôt (le chemin des règles par défaut est relatif) :
+Run the command from the repository root (the default rules path is relative):
 
 ```bash
-cargo run --release -p dissect-cli -- chemin/vers/fichier.exe
+cargo run --release -p dissect-cli -- path/to/file.exe
 ```
 
-| Option | Rôle | Valeur par défaut |
+| Option | Purpose | Default |
 |---|---|---|
-| `--regles` | Fichier de règles à appliquer | `rules/imports.toml` |
-| `--sortie` | Rapport JSON à écrire | `rapport.json` |
+| `--regles` | Rules file to apply | `rules/imports.toml` |
+| `--sortie` | JSON report to write | `rapport.json` |
 
-Les sorties brutes des outils sont écrites dans `raw/` (`capa.json`, `floss.json` et leurs journaux `.log`). Elles sont **écrasées** à chaque analyse.
+Raw tool outputs are written to `raw/` (`capa.json`, `floss.json` and their `.log` files). They are **overwritten** on each run.
 
-## Le rapport
+## The report
 
-| Champ | Contenu |
+| Field | Content |
 |---|---|
-| `binaire` | Empreinte, format, sections, imports |
-| `constats` | Règles déclenchées, avec niveau (`faible`, `moyen`, `eleve`), explication et preuves |
-| `capacites` | Résultats de capa |
-| `chaines` | Nombre total, chaînes reconstruites, adresses possibles |
-| `outils` | Outils lancés, version et succès |
-| `angles_morts` | Ce que l'analyse n'a pas pu voir |
+| `binaire` | Hash, format, sections, imports |
+| `constats` | Findings: triggered rules, with level (`faible` = low, `moyen` = medium, `eleve` = high), explanation and evidence |
+| `capacites` | capa results |
+| `chaines` | Total string count, reconstructed strings, possible addresses |
+| `outils` | Tools run, version and success |
+| `angles_morts` | Blind spots: what the analysis could not see |
 
-## Écrire une règle
+## Writing a rule
 
 ```toml
 [[combinaison]]
-nom = "Injection de code"
+nom = "Code injection"
 apis = ["VirtualAllocEx", "WriteProcessMemory", "CreateRemoteThread"]
 niveau = "eleve"
-explication = "Réserve de la mémoire dans un autre programme, y écrit du code, puis le lance."
+explication = "Allocates memory in another program, writes code into it, then runs it."
 ```
 
-`rules/test.toml` contient une règle de test prévue pour Notepad :
+`rules/test.toml` contains a test rule meant for Notepad:
 
 ```bash
 cargo run --release -p dissect-cli -- C:\Windows\System32\notepad.exe --regles rules/test.toml
 ```
 
-## Ce que je souhaite faire
+## Goals
 
-### Une sortie vérifiable pour chaque résultat
+### Verifiable output for every result
 
-| Élément | Exemple (inventé) |
+| Item | Example (made up) |
 |---|---|
-| Fait | L'adresse `203.0.113.7` est présente dans le fichier |
-| Preuve | Section `.rdata`, décalage `0x4A20` |
-| Source | FLOSS, puis comparaison avec ThreatFox (liste du 24/12) |
-| Limite | Aucun appel réseau relié à cette chaîne pour l'instant |
+| Fact | The address `203.0.113.7` is present in the file |
+| Evidence | Section `.rdata`, offset `0x4A20` |
+| Source | FLOSS, then comparison with ThreatFox (list dated December 24) |
+| Limit | No network call linked to this string so far |
 
-### La chaîne d'analyse visée
+### Target analysis pipeline
 
-| Étape | Outil | Apport | État |
+| Step | Tool | Contribution | Status |
 |---|---|---|---|
-| 1. Identité | Code Rust de dissect | SHA-256, sections, entropie, imports | Fait |
-| 2. Emballage | Detect It Easy (`diec -j`) | Compilateur, compression ou protection | À faire |
-| 3. Comportements | capa (`capa -j`) | Capacités et emplacements | Fait |
-| 4. Chaînes | FLOSS (`floss -j`) | Chaînes simples et cachées | Fait |
-| 5. Signatures | YARA-X | Familles et motifs connus, selon mes règles | À faire |
-| 6. Remontée des appels | Rizin, puis éventuellement `iced-x86` | Fonctions et références croisées | À faire |
+| 1. Identity | dissect's Rust code | SHA-256, sections, entropy, imports | Done |
+| 2. Packing | Detect It Easy (`diec -j`) | Compiler, compression or protection | To do |
+| 3. Behaviors | capa (`capa -j`) | Capabilities and locations | Done |
+| 4. Strings | FLOSS (`floss -j`) | Plain and hidden strings | Done |
+| 5. Signatures | YARA-X | Known families and patterns, using my rules | To do |
+| 6. Call tracing | Rizin, then possibly `iced-x86` | Functions and cross-references | To do |
 
-### Indicateurs de compromission
+### Indicators of compromise
 
-Comparer les empreintes, URL et adresses trouvées avec [ThreatFox](https://threatfox.abuse.ch/api/), pour voir si un élément de la chaîne de création du programme a déjà été signalé ailleurs.
+Compare hashes, URLs and addresses with [ThreatFox](https://threatfox.abuse.ch/api/), to see whether any part of the program's creation chain has already been reported elsewhere.
 
-- L'API exige une clé `Auth-Key` gratuite ([auth.abuse.ch](https://auth.abuse.ch/)), à ne jamais versionner.
-- Seuls les indicateurs seront envoyés, jamais le fichier analysé.
-- L'absence de correspondance ne prouvera pas que le fichier est sain.
+- The API requires a free `Auth-Key` ([auth.abuse.ch](https://auth.abuse.ch/)), which must never be committed.
+- Only indicators will be sent, never the analyzed file.
+- No match will not prove that a file is safe.
 
-### Comprendre ce qui est normal
+### Knowing what is normal
 
-Lancer l'outil sur des programmes légitimes de Windows 11 (`notepad.exe`, `calc.exe`) pour établir une référence et ne pas prendre un comportement courant pour une menace.
+Run the tool on legitimate Windows 11 programs (`notepad.exe`, `calc.exe`) to build a baseline and avoid mistaking common behavior for a threat.
 
-## État d'avancement
+## Project status
 
-**En place** : identité, règles sur les imports, intégration de capa et FLOSS, rapport JSON, angles morts.
+**Working**: identity, import rules, capa and FLOSS integration, JSON report, blind spots.
 
-**Ébauches non compilées** : graphe de flot de contrôle (`cfg.rs`), représentation intermédiaire (`ir.rs`), détection de boucles XOR (`passes/xor_loop.rs`). Ces modules sont désactivés dans `lib.rs`.
+**Drafts, not compiled**: control flow graph (`cfg.rs`), intermediate representation (`ir.rs`), XOR loop detection (`passes/xor_loop.rs`). These modules are disabled in `lib.rs`.
 
-**À faire** : Detect It Easy, ThreatFox, YARA-X, Rizin, format Fait / Preuve / Source / Limite pour tous les résultats.
+**To do**: Detect It Easy, ThreatFox, YARA-X, Rizin, Fact / Evidence / Source / Limit format for all results.
 
-## Limites
+## Limitations
 
-- Un import présent ne prouve pas que la fonction est appelée : les constats sont marqués « déduit ».
-- La correspondance des noms est exacte : une variante (`CreateRemoteThreadEx`, par exemple) n'est pas reconnue par une règle qui vise `CreateRemoteThread`.
-- Des fonctions résolues à l'exécution (`GetProcAddress`) n'apparaissent pas dans les imports.
-- Une chaîne qui ressemble à une adresse IP peut être un simple numéro de version.
-- L'absence de constat ne signifie pas que le fichier est inoffensif.
+- An imported function is not necessarily called: findings are marked `déduit` (inferred).
+- Name matching is exact: a variant (such as `CreateRemoteThreadEx`) is not matched by a rule targeting `CreateRemoteThread`.
+- Functions resolved at runtime (`GetProcAddress`) do not appear in the imports.
+- A string that looks like an IP address may just be a version number.
+- No findings does not mean the file is harmless.
 
-## Précautions
+## Safety
 
-- dissect n'exécute pas le fichier analysé, mais il le fait lire par des bibliothèques et des outils tiers. Analyser les échantillons suspects dans une machine virtuelle isolée.
-- Ne jamais versionner d'échantillons : `testdata/` et les extensions courantes sont exclus par `.gitignore`.
-- Outil destiné à un usage défensif, légal et autorisé.
+- dissect does not run the analyzed file, but third-party libraries and tools parse it. Analyze suspicious samples in an isolated virtual machine.
+- Never commit samples: `testdata/` and common extensions are excluded by `.gitignore`.
+- Intended for defensive, legal and authorized use.
