@@ -63,12 +63,30 @@ Raw tool outputs are written to `raw/` (`diec.json`, `capa.json`, `floss.json` a
 | Field | Content |
 |---|---|
 | `binaire` | Hash, format, sections, imports |
+| `elements` | **All useful results, in a common format** (see below) |
 | `constats` | Findings: triggered rules, with level (`faible` = low, `moyen` = medium, `eleve` = high), explanation and evidence |
 | `detections` | Detect It Easy results: compiler, linker, packing |
 | `capacites` | capa results |
 | `chaines` | Total string count, reconstructed strings, possible addresses |
 | `outils` | Tools run, version and success |
 | `angles_morts` | Blind spots: what the analysis could not see |
+
+### The common format
+
+Each entry in `elements` states what was observed, what shows it, which tool found it and what it does **not** prove:
+
+```json
+{
+  "fait": "Règle de test",
+  "preuves": ["CreateProcessW", "TerminateProcess"],
+  "source": "règles sur les imports de dissect",
+  "limite": "Un import présent ne prouve pas que la fonction est appelée.",
+  "niveau": "faible",
+  "explication": "Règle de test: doit s'afficher sur Notepad."
+}
+```
+
+The keys are `fait` (fact), `preuves` (evidence), `source`, `limite` (limit), `niveau` (level) and `explication` (explanation). `niveau` is `null` when the source does not rate severity (Detect It Easy, capa, FLOSS). From FLOSS, only possible addresses and reconstructed strings are included.
 
 ## Writing a rule
 
@@ -88,7 +106,9 @@ cargo run --release -p dissect-cli -- C:\Windows\System32\notepad.exe --regles r
 
 ## Goals
 
-### Verifiable output for every result
+### Cross-checking between sources
+
+The common format is in place. The next step is to link results together, for example:
 
 | Item | Example (made up) |
 |---|---|
@@ -122,11 +142,11 @@ Run the tool on legitimate Windows 11 programs (`notepad.exe`, `calc.exe`) to bu
 
 ## Project status
 
-**Working**: identity, import rules, Detect It Easy, capa and FLOSS integration, JSON report, blind spots.
+**Working**: identity, import rules, Detect It Easy, capa and FLOSS integration, JSON report, Fact / Evidence / Source / Limit format, blind spots.
 
 **Drafts, not compiled**: control flow graph (`cfg.rs`), intermediate representation (`ir.rs`), XOR loop detection (`passes/xor_loop.rs`). These modules are disabled in `lib.rs`.
 
-**To do**: ThreatFox, YARA-X, Rizin, Fact / Evidence / Source / Limit format for all results.
+**To do**: ThreatFox, YARA-X, Rizin, cross-checking between sources.
 
 ## Limitations
 

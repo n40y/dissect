@@ -61,12 +61,30 @@ Les sorties brutes des outils sont écrites dans `raw/` (`diec.json`, `capa.json
 | Champ | Contenu |
 |---|---|
 | `binaire` | Empreinte, format, sections, imports |
+| `elements` | **Tous les résultats utiles, au format commun** (voir ci-dessous) |
 | `constats` | Règles déclenchées, avec niveau (`faible`, `moyen`, `eleve`), explication et preuves |
 | `detections` | Résultats de Detect It Easy : compilateur, éditeur de liens, empaquetage |
 | `capacites` | Résultats de capa |
 | `chaines` | Nombre total, chaînes reconstruites, adresses possibles |
 | `outils` | Outils lancés, version et succès |
 | `angles_morts` | Ce que l'analyse n'a pas pu voir |
+
+### Le format commun
+
+Chaque entrée de `elements` indique ce qui est observé, ce qui le montre, qui l'a trouvé et ce que cela **ne prouve pas** :
+
+```json
+{
+  "fait": "Règle de test",
+  "preuves": ["CreateProcessW", "TerminateProcess"],
+  "source": "règles sur les imports de dissect",
+  "limite": "Un import présent ne prouve pas que la fonction est appelée.",
+  "niveau": "faible",
+  "explication": "Règle de test: doit s'afficher sur Notepad."
+}
+```
+
+`niveau` vaut `null` lorsque la source ne juge pas de la gravité (Detect It Easy, capa, FLOSS). Pour FLOSS, seules les adresses possibles et les chaînes reconstruites sont reprises.
 
 ## Écrire une règle
 
@@ -86,7 +104,9 @@ cargo run --release -p dissect-cli -- C:\Windows\System32\notepad.exe --regles r
 
 ## Ce que je souhaite faire
 
-### Une sortie vérifiable pour chaque résultat
+### Des recoupements entre les sources
+
+Le format commun est en place. L'étape suivante est de relier les résultats entre eux, par exemple :
 
 | Élément | Exemple (inventé) |
 |---|---|
@@ -120,11 +140,11 @@ Lancer l'outil sur des programmes légitimes de Windows 11 (`notepad.exe`, `calc
 
 ## État d'avancement
 
-**En place** : identité, règles sur les imports, intégration de Detect It Easy, capa et FLOSS, rapport JSON, angles morts.
+**En place** : identité, règles sur les imports, intégration de Detect It Easy, capa et FLOSS, rapport JSON, format Fait / Preuve / Source / Limite, angles morts.
 
 **Ébauches non compilées** : graphe de flot de contrôle (`cfg.rs`), représentation intermédiaire (`ir.rs`), détection de boucles XOR (`passes/xor_loop.rs`). Ces modules sont désactivés dans `lib.rs`.
 
-**À faire** : ThreatFox, YARA-X, Rizin, format Fait / Preuve / Source / Limite pour tous les résultats.
+**À faire** : ThreatFox, YARA-X, Rizin, recoupements entre les sources.
 
 ## Limites
 
