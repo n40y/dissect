@@ -4,7 +4,7 @@
 
 ![Rust](https://img.shields.io/badge/Rust-2021-orange?style=for-the-badge&logo=rust&logoColor=white)
 
-**S'appuie sur :** [capa](https://github.com/mandiant/capa) · [FLOSS](https://github.com/mandiant/flare-floss)
+**S'appuie sur :** [capa](https://github.com/mandiant/capa) · [FLOSS](https://github.com/mandiant/flare-floss) · [Detect It Easy](https://github.com/horsicq/Detect-It-Easy)
 
 Analyseur **statique** d'exécutables, écrit en Rust, pour la défense informatique.
 
@@ -15,21 +15,23 @@ L'objectif : comprendre en profondeur et de façon automatisée ce que fait un p
 ## Fonctionnement actuel
 
 ```
-fichier ──> 1. Identité (Rust) ──> 2. Règles sur les imports ──> 3. capa ──> 4. FLOSS ──> rapport.json
+fichier ──> 1. Identité (Rust) ──> 2. Règles sur les imports ──> 3. Detect It Easy ──> 4. capa ──> 5. FLOSS ──> rapport.json
 ```
 
 1. **Identité** : SHA-256, format, architecture, point d'entrée, sections avec leur entropie, imports. Les fichiers de plus de 256 Mio sont refusés.
 2. **Règles** : les imports sont croisés avec des combinaisons de fonctions décrites en TOML. Une combinaison ne se déclenche que si **toutes** ses fonctions sont importées.
-3. **capa** : liste les capacités du programme (ce qu'il sait faire) et leurs emplacements.
-4. **FLOSS** : extrait les chaînes, y compris celles construites ou décodées par le programme. dissect met en avant les chaînes reconstruites et les URL ou adresses IPv4 possibles.
+3. **Detect It Easy** : identifie le compilateur, l'éditeur de liens et les éventuels empaqueteurs ou protections. Un empaquetage détecté est signalé dans les angles morts.
+4. **capa** : liste les capacités du programme (ce qu'il sait faire) et leurs emplacements.
+5. **FLOSS** : extrait les chaînes, y compris celles construites ou décodées par le programme. dissect met en avant les chaînes reconstruites et les URL ou adresses IPv4 possibles.
 
-capa et FLOSS sont lancés avec une limite de 300 s chacun. Si l'un d'eux échoue ou est absent, l'analyse continue et l'échec est noté dans les **angles morts** du rapport.
+Detect It Easy, capa et FLOSS sont lancés avec une limite de 300 s chacun. Si l'un d'eux échoue ou est absent, l'analyse continue et l'échec est noté dans les **angles morts** du rapport.
 
 ## Installation
 
 Prérequis :
 
 - [Rust et Cargo](https://rustup.rs/)
+- [Detect It Easy](https://github.com/horsicq/DIE-engine), accessible dans le `PATH` sous le nom `diec` (sous Kali : `sudo apt install detect-it-easy`)
 - [capa](https://github.com/mandiant/capa), accessible dans le `PATH` sous le nom `capa`
 - [FLOSS](https://github.com/mandiant/flare-floss), accessible dans le `PATH` sous le nom `floss` (fichiers Windows PE)
 
@@ -52,7 +54,7 @@ cargo run --release -p dissect-cli -- chemin/vers/fichier.exe
 | `--regles` | Fichier de règles à appliquer | `rules/imports.toml` |
 | `--sortie` | Rapport JSON à écrire | `rapport.json` |
 
-Les sorties brutes des outils sont écrites dans `raw/` (`capa.json`, `floss.json` et leurs journaux `.log`). Elles sont **écrasées** à chaque analyse.
+Les sorties brutes des outils sont écrites dans `raw/` (`diec.json`, `capa.json`, `floss.json` et leurs journaux `.log`). Elles sont **écrasées** à chaque analyse.
 
 ## Le rapport
 
@@ -60,6 +62,7 @@ Les sorties brutes des outils sont écrites dans `raw/` (`capa.json`, `floss.jso
 |---|---|
 | `binaire` | Empreinte, format, sections, imports |
 | `constats` | Règles déclenchées, avec niveau (`faible`, `moyen`, `eleve`), explication et preuves |
+| `detections` | Résultats de Detect It Easy : compilateur, éditeur de liens, empaquetage |
 | `capacites` | Résultats de capa |
 | `chaines` | Nombre total, chaînes reconstruites, adresses possibles |
 | `outils` | Outils lancés, version et succès |
@@ -97,7 +100,7 @@ cargo run --release -p dissect-cli -- C:\Windows\System32\notepad.exe --regles r
 | Étape | Outil | Apport | État |
 |---|---|---|---|
 | 1. Identité | Code Rust de dissect | SHA-256, sections, entropie, imports | Fait |
-| 2. Emballage | Detect It Easy (`diec -j`) | Compilateur, compression ou protection | À faire |
+| 2. Emballage | Detect It Easy (`diec -j`) | Compilateur, compression ou protection | Fait |
 | 3. Comportements | capa (`capa -j`) | Capacités et emplacements | Fait |
 | 4. Chaînes | FLOSS (`floss -j`) | Chaînes simples et cachées | Fait |
 | 5. Signatures | YARA-X | Familles et motifs connus, selon mes règles | À faire |
@@ -117,11 +120,11 @@ Lancer l'outil sur des programmes légitimes de Windows 11 (`notepad.exe`, `calc
 
 ## État d'avancement
 
-**En place** : identité, règles sur les imports, intégration de capa et FLOSS, rapport JSON, angles morts.
+**En place** : identité, règles sur les imports, intégration de Detect It Easy, capa et FLOSS, rapport JSON, angles morts.
 
 **Ébauches non compilées** : graphe de flot de contrôle (`cfg.rs`), représentation intermédiaire (`ir.rs`), détection de boucles XOR (`passes/xor_loop.rs`). Ces modules sont désactivés dans `lib.rs`.
 
-**À faire** : Detect It Easy, ThreatFox, YARA-X, Rizin, format Fait / Preuve / Source / Limite pour tous les résultats.
+**À faire** : ThreatFox, YARA-X, Rizin, format Fait / Preuve / Source / Limite pour tous les résultats.
 
 ## Limites
 

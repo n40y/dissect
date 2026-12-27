@@ -4,7 +4,7 @@
 
 ![Rust](https://img.shields.io/badge/Rust-2021-orange?style=for-the-badge&logo=rust&logoColor=white)
 
-**Built on:** [capa](https://github.com/mandiant/capa) · [FLOSS](https://github.com/mandiant/flare-floss)
+**Built on:** [capa](https://github.com/mandiant/capa) · [FLOSS](https://github.com/mandiant/flare-floss) · [Detect It Easy](https://github.com/horsicq/Detect-It-Easy)
 
 A **static** analyzer for executables, written in Rust, for defensive security.
 
@@ -17,21 +17,23 @@ The goal: understand in depth, and automatically, what a program does **without 
 ## How it works today
 
 ```
-file ──> 1. Identity (Rust) ──> 2. Import rules ──> 3. capa ──> 4. FLOSS ──> rapport.json
+file ──> 1. Identity (Rust) ──> 2. Import rules ──> 3. Detect It Easy ──> 4. capa ──> 5. FLOSS ──> rapport.json
 ```
 
 1. **Identity**: SHA-256, format, architecture, entry point, sections with their entropy, imports. Files larger than 256 MiB are rejected.
 2. **Rules**: imports are matched against function combinations written in TOML. A combination only triggers if **all** of its functions are imported.
-3. **capa**: lists the program's capabilities (what it can do) and where they are.
-4. **FLOSS**: extracts strings, including those built or decoded by the program. dissect highlights reconstructed strings and possible URLs or IPv4 addresses.
+3. **Detect It Easy**: identifies the compiler, the linker and any packer or protector. Detected packing is reported in the blind spots.
+4. **capa**: lists the program's capabilities (what it can do) and where they are.
+5. **FLOSS**: extracts strings, including those built or decoded by the program. dissect highlights reconstructed strings and possible URLs or IPv4 addresses.
 
-capa and FLOSS each have a 300 s time limit. If one of them fails or is missing, the analysis continues and the failure is recorded in the report's **blind spots**.
+Detect It Easy, capa and FLOSS each have a 300 s time limit. If one of them fails or is missing, the analysis continues and the failure is recorded in the report's **blind spots**.
 
 ## Installation
 
 Requirements:
 
 - [Rust and Cargo](https://rustup.rs/)
+- [Detect It Easy](https://github.com/horsicq/DIE-engine), available in your `PATH` as `diec` (on Kali: `sudo apt install detect-it-easy`)
 - [capa](https://github.com/mandiant/capa), available in your `PATH` as `capa`
 - [FLOSS](https://github.com/mandiant/flare-floss), available in your `PATH` as `floss` (Windows PE files)
 
@@ -54,7 +56,7 @@ cargo run --release -p dissect-cli -- path/to/file.exe
 | `--regles` | Rules file to apply | `rules/imports.toml` |
 | `--sortie` | JSON report to write | `rapport.json` |
 
-Raw tool outputs are written to `raw/` (`capa.json`, `floss.json` and their `.log` files). They are **overwritten** on each run.
+Raw tool outputs are written to `raw/` (`diec.json`, `capa.json`, `floss.json` and their `.log` files). They are **overwritten** on each run.
 
 ## The report
 
@@ -62,6 +64,7 @@ Raw tool outputs are written to `raw/` (`capa.json`, `floss.json` and their `.lo
 |---|---|
 | `binaire` | Hash, format, sections, imports |
 | `constats` | Findings: triggered rules, with level (`faible` = low, `moyen` = medium, `eleve` = high), explanation and evidence |
+| `detections` | Detect It Easy results: compiler, linker, packing |
 | `capacites` | capa results |
 | `chaines` | Total string count, reconstructed strings, possible addresses |
 | `outils` | Tools run, version and success |
@@ -99,7 +102,7 @@ cargo run --release -p dissect-cli -- C:\Windows\System32\notepad.exe --regles r
 | Step | Tool | Contribution | Status |
 |---|---|---|---|
 | 1. Identity | dissect's Rust code | SHA-256, sections, entropy, imports | Done |
-| 2. Packing | Detect It Easy (`diec -j`) | Compiler, compression or protection | To do |
+| 2. Packing | Detect It Easy (`diec -j`) | Compiler, compression or protection | Done |
 | 3. Behaviors | capa (`capa -j`) | Capabilities and locations | Done |
 | 4. Strings | FLOSS (`floss -j`) | Plain and hidden strings | Done |
 | 5. Signatures | YARA-X | Known families and patterns, using my rules | To do |
@@ -119,11 +122,11 @@ Run the tool on legitimate Windows 11 programs (`notepad.exe`, `calc.exe`) to bu
 
 ## Project status
 
-**Working**: identity, import rules, capa and FLOSS integration, JSON report, blind spots.
+**Working**: identity, import rules, Detect It Easy, capa and FLOSS integration, JSON report, blind spots.
 
 **Drafts, not compiled**: control flow graph (`cfg.rs`), intermediate representation (`ir.rs`), XOR loop detection (`passes/xor_loop.rs`). These modules are disabled in `lib.rs`.
 
-**To do**: Detect It Easy, ThreatFox, YARA-X, Rizin, Fact / Evidence / Source / Limit format for all results.
+**To do**: ThreatFox, YARA-X, Rizin, Fact / Evidence / Source / Limit format for all results.
 
 ## Limitations
 
