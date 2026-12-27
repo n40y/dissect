@@ -1,6 +1,6 @@
 //! Rapport unique d'une analyse, écrit en JSON.
 
-use crate::{capa, floss, loader, outils, regles};
+use crate::{capa, die, floss, loader, outils, regles};
 use anyhow::Result;
 use serde::Serialize;
 use std::{collections::BTreeMap, path::Path, time::SystemTime};
@@ -14,6 +14,7 @@ pub struct Rapport {
     pub fichier: String,
     pub binaire: loader::InfoBinaire,
     pub constats: Vec<ConstatRapport>,
+    pub detections: Vec<die::Detection>,
     pub capacites: Vec<capa::Capacite>,
     pub chaines: Chaines,
     pub outils: Vec<Outil>,
@@ -60,6 +61,20 @@ pub fn construire(
     let mut angles_morts = Vec::new();
     let mut outils_lances = Vec::new();
 
+    suivi("diec");
+    let resultat = die::lancer(fichier, dossier_brut);
+    outils_lances.push(decrire("diec", resultat.is_ok()));
+    let detections = resultat.unwrap_or_else(|e| {
+        angles_morts.push(e);
+        Vec::new()
+    });
+    for d in detections.iter().filter(|d| d.est_un_empaquetage()) {
+        angles_morts.push(format!(
+            "Empaquetage ou protection détecté ({}) : imports, capacités et chaînes sont probablement incomplets",
+            d.nom
+        ));
+    }
+
     suivi("capa");
     let resultat = capa::lancer(fichier, dossier_brut);
     outils_lances.push(decrire("capa", resultat.is_ok()));
@@ -94,7 +109,7 @@ pub fn construire(
     }
 
     Ok(Rapport {
-        version_schema: 2,
+        version_schema: 3,
         version_dissect: env!("CARGO_PKG_VERSION"),
         analyse_le: SystemTime::now()
             .duration_since(SystemTime::UNIX_EPOCH)
@@ -103,6 +118,7 @@ pub fn construire(
         fichier: fichier.display().to_string(),
         binaire,
         constats,
+        detections,
         capacites,
         chaines,
         outils: outils_lances,

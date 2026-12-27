@@ -51,6 +51,11 @@ fn main() -> Result<()> {
         println!("      Preuves : {}", k.preuves.join(", "));
     }
 
+    println!("\nDétections ({}) :", r.detections.len());
+    for d in &r.detections {
+        println!("  - {} : {} {}", d.genre, d.nom, d.version);
+    }
+
     println!("\nCapacités : {}", r.capacites.len());
     println!(
         "Chaînes : {} extraites, {} reconstruites, {} adresses possibles",
