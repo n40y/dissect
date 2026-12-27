@@ -91,6 +91,7 @@ pub fn construire(
         Vec::new()
     });
     capacites.sort_by(|a, b| (&a.categorie, &a.nom).cmp(&(&b.categorie, &b.nom)));
+    elements.extend(capacites.iter().map(preuve::Element::from));
 
     suivi("floss");
     let resultat = floss::lancer(fichier, dossier_brut);

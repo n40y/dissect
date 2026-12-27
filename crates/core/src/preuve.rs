@@ -2,6 +2,7 @@
 
 use crate::regles::{Constat, Niveau};
 use crate::die::Detection;
+use crate::capa::Capacite;
 
 /// Format commun des résultats : Fait / Preuve / Source / Limite.
 #[derive(serde::Serialize)]
@@ -49,6 +50,25 @@ impl From<&Detection> for Element {
     }
 }
 
+
+pub const SOURCE_CAPA: &str = "capa";
+
+const LIMITE_CAPA: &str = "Le code qui permet ce comportement est présent, mais rien ne prouve qu'il sera exécuté ni dans quel but.";
+
+impl From<&Capacite> for Element {
+    fn from(c: &Capacite) -> Self {
+        Element {
+            fait: c.nom.clone(),
+            // Chaque adresse devient un texte lisible, en hexadécimal
+            preuves: c.adresses.iter().map(|a| format!("adresse 0x{a:x}")).collect(),
+            source: SOURCE_CAPA,
+            limite: LIMITE_CAPA.to_string(),
+            // capa décrit un comportement, il ne juge pas de sa gravité
+            niveau: None,
+            explication: format!("Comportement repéré par capa dans le code (catégorie : {})", c.categorie),
+        }
+    }
+}
 
 #[cfg(test)]
 mod tests {
@@ -111,5 +131,21 @@ mod tests {
         let element = Element::from(&detection(""));
 
         assert!(element.preuves.is_empty());
+    }
+
+    #[test]
+    fn convertit_une_capacite() {
+        let capacite = Capacite {
+            nom: "create process".to_string(),
+            categorie: "host-interaction/process/create".to_string(),
+            adresses: vec![4096],
+        };
+
+        let element = Element::from(&capacite);
+
+        assert_eq!(element.fait, "create process");
+        assert_eq!(element.preuves, vec!["adresse 0x1000"]);
+        assert_eq!(element.source, SOURCE_CAPA);
+        assert!(element.explication.contains("host-interaction"));
     }
 }
