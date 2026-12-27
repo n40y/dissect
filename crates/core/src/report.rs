@@ -127,7 +127,7 @@ pub fn construire(
     }
 
     Ok(Rapport {
-        version_schema: 4,
+        version_schema: 5,
         version_dissect: env!("CARGO_PKG_VERSION"),
         analyse_le: SystemTime::now()
             .duration_since(SystemTime::UNIX_EPOCH)

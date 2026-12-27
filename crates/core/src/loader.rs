@@ -15,6 +15,9 @@ pub struct Section {
     pub adresse: u64,
     pub taille: u64,
     pub entropie: f64,
+    /// Position et longueur réelles dans le fichier
+    pub decalage_fichier: u64,
+    pub taille_fichier: u64,
 }
 
 #[derive(Debug, Serialize)]
@@ -30,6 +33,10 @@ pub struct InfoBinaire {
     pub architecture: String,
     pub point_entree: u64,
     pub sections: Vec<Section>,
+    pub taille_fichier: u64,
+    /// Entropie calculée bloc par bloc, sur tout le fichier
+    pub taille_bloc: usize,
+    pub entropie_blocs: Vec<f64>,
     pub imports: Vec<Import>,
 }
 
@@ -80,6 +87,8 @@ pub fn analyser(chemin: &Path) -> Result<InfoBinaire> {
     let sections = fichier
         .sections()
         .map(|s| Section {
+            decalage_fichier: s.file_range().map_or(0, |r| r.0),
+            taille_fichier: s.file_range().map_or(0, |r| r.1),
             nom: nettoyer(s.name().unwrap_or("?").as_bytes()),
             adresse: s.address(),
             taille: s.size(),
@@ -97,7 +106,14 @@ pub fn analyser(chemin: &Path) -> Result<InfoBinaire> {
         })
         .collect();
 
+    // Au moins 1 Kio par bloc, et au plus 1000 points sur la courbe
+    let taille_bloc = donnees.len().div_ceil(1000).max(1024);
+    let entropie_blocs = donnees.chunks(taille_bloc).map(entropie).collect();
+
     Ok(InfoBinaire {
+        taille_fichier: donnees.len() as u64,
+        taille_bloc,
+        entropie_blocs,
         sha256,
         format: format!("{:?}", fichier.format()),
         architecture: format!("{:?}", fichier.architecture()),

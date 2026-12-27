@@ -4,7 +4,7 @@
 
 use anyhow::{Context, Result};
 use clap::Parser;
-use dissect_core::{regles::Niveau, report};
+use dissect_core::{html, regles::Niveau, report};
 use std::{fs, path::{Path, PathBuf}};
 
 #[derive(Parser)]
@@ -20,6 +20,10 @@ struct Args {
     /// Fichier JSON où écrire le rapport
     #[arg(long, default_value = "rapport.json")]
     sortie: PathBuf,
+
+    /// Rapport HTML à écrire
+    #[arg(long, default_value = "rapport.html")]
+    html: PathBuf,
 }
 
 fn etiquette(niveau: Niveau) -> &'static str {
@@ -39,6 +43,9 @@ fn main() -> Result<()> {
     let json = serde_json::to_string_pretty(&r)?;
     fs::write(&args.sortie, json)
         .with_context(|| format!("impossible d'écrire {}", args.sortie.display()))?;
+
+    fs::write(&args.html, html::generer(&r))
+        .with_context(|| format!("impossible d'écrire {}", args.html.display()))?;
 
     println!("\nSHA-256 : {}", r.binaire.sha256);
     println!("Format  : {} ({})", r.binaire.format, r.binaire.architecture);
@@ -76,5 +83,6 @@ fn main() -> Result<()> {
     }
 
     println!("\nRapport complet : {}", args.sortie.display());
+    println!("Rapport visuel  : {}", args.html.display());
     Ok(())
 }

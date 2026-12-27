@@ -5,6 +5,7 @@ pub mod loader;
 pub mod regles;
 pub mod capa;
 pub mod die;
+pub mod html;
 pub mod floss;
 pub mod report;
 pub mod outils;
