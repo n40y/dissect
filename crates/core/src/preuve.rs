@@ -35,7 +35,12 @@ impl From<&Detection> for Element {
     fn from(d: &Detection) -> Self {
         Element {
             fait : format!("{} : {}", d.genre, d.nom),
-            preuves: vec![format!("version : {}", d.version)],
+            // Pas de version connue : pas de preuve vide dans le rapport
+            preuves: if d.version.is_empty() {
+                Vec::new()
+            } else {
+                vec![format!("version : {}", d.version)]
+            },
             source: SOURCE_DIEC,
             limite: "Reconnaissance par signatures : elles peuvent être imitées ou effacées.".to_string(),
             niveau: None,
@@ -79,5 +84,32 @@ mod tests {
         assert!(element.limite.contains("ne prouve pas"));
         assert_eq!(element.niveau, Some(Niveau::Eleve));
         assert_eq!(element.explication, constat.explication);
+    }
+
+    // Fabrique une détection, pour ne pas répéter le code dans les tests
+    fn detection(version: &str) -> Detection {
+        Detection {
+            genre: "compiler".to_string(),
+            nom: "Microsoft Visual C/C++".to_string(),
+            version: version.to_string(),
+            info: String::new(),
+        }
+    }
+
+    #[test]
+    fn convertit_une_detection() {
+        let element = Element::from(&detection("19.38"));
+
+        assert_eq!(element.fait, "compiler : Microsoft Visual C/C++");
+        assert_eq!(element.preuves, vec!["version : 19.38"]);
+        assert_eq!(element.source, SOURCE_DIEC);
+        assert_eq!(element.niveau, None);
+    }
+
+    #[test]
+    fn sans_version_pas_de_preuve() {
+        let element = Element::from(&detection(""));
+
+        assert!(element.preuves.is_empty());
     }
 }
