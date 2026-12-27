@@ -109,6 +109,15 @@ pub fn construire(
         }
     }
 
+    // Seulement les chaînes utiles, pas les milliers de chaînes extraites
+    elements.extend(
+        chaines
+            .adresses_possibles
+            .iter()
+            .chain(&chaines.reconstruites)
+            .map(preuve::Element::from),
+    );
+
     if binaire.imports.iter().any(|i| i.fonction == "GetProcAddress") {
         angles_morts.push(
             "GetProcAddress est importé : des fonctions peuvent être résolues à l'exécution, \

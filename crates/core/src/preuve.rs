@@ -3,6 +3,7 @@
 use crate::regles::{Constat, Niveau};
 use crate::die::Detection;
 use crate::capa::Capacite;
+use crate::floss::{self, Chaine};
 
 /// Format commun des résultats : Fait / Preuve / Source / Limite.
 #[derive(serde::Serialize)]
@@ -66,6 +67,49 @@ impl From<&Capacite> for Element {
             // capa décrit un comportement, il ne juge pas de sa gravité
             niveau: None,
             explication: format!("Comportement repéré par capa dans le code (catégorie : {})", c.categorie),
+        }
+    }
+}
+
+pub const SOURCE_FLOSS: &str = "FLOSS";
+
+const LIMITE_ADRESSE: &str = "Ce texte peut ressembler à une adresse sans en être une, et rien ne prouve que le programme la contacte.";
+
+const LIMITE_RECONSTRUITE: &str = "Reconstruire une chaîne n'est pas forcément malveillant : le compilateur peut le faire pour optimiser.";
+
+impl From<&Chaine> for Element {
+    fn from(c: &Chaine) -> Self {
+        // Deux cas : le fait, la limite et l'explication changent ensemble
+        let (nature, limite, explication) = if floss::ressemble_a_une_adresse(&c.texte) {
+            (
+                "Adresse possible",
+                LIMITE_ADRESSE,
+                "Ce texte a la forme d'une URL ou d'une adresse IP.",
+            )
+        } else {
+            (
+                "Chaîne reconstruite",
+                LIMITE_RECONSTRUITE,
+                "Le programme assemble ou décode ce texte pendant son exécution.",
+            )
+        };
+
+        // `if let` n'ajoute une preuve que si la position est connue
+        let mut preuves = Vec::new();
+        if let Some(d) = c.decalage_fichier {
+            preuves.push(format!("décalage dans le fichier 0x{d:x}"));
+        }
+        if let Some(a) = c.adresse_fonction {
+            preuves.push(format!("fonction à l'adresse 0x{a:x}"));
+        }
+
+        Element {
+            fait: format!("{nature} : {}", c.texte),
+            preuves,
+            source: SOURCE_FLOSS,
+            limite: limite.to_string(),
+            niveau: None,
+            explication: explication.to_string(),
         }
     }
 }
@@ -147,5 +191,36 @@ mod tests {
         assert_eq!(element.preuves, vec!["adresse 0x1000"]);
         assert_eq!(element.source, SOURCE_CAPA);
         assert!(element.explication.contains("host-interaction"));
+    }
+
+    #[test]
+    fn convertit_une_adresse_possible() {
+        let chaine = Chaine {
+            genre: "statique",
+            texte: "http://exemple.test".to_string(),
+            decalage_fichier: Some(255),
+            adresse_fonction: None,
+        };
+
+        let element = Element::from(&chaine);
+
+        assert_eq!(element.fait, "Adresse possible : http://exemple.test");
+        assert_eq!(element.preuves, vec!["décalage dans le fichier 0xff"]);
+        assert_eq!(element.source, SOURCE_FLOSS);
+    }
+
+    #[test]
+    fn convertit_une_chaine_reconstruite() {
+        let chaine = Chaine {
+            genre: "pile",
+            texte: "Lucida C".to_string(),
+            decalage_fichier: None,
+            adresse_fonction: Some(4096),
+        };
+
+        let element = Element::from(&chaine);
+
+        assert_eq!(element.fait, "Chaîne reconstruite : Lucida C");
+        assert_eq!(element.preuves, vec!["fonction à l'adresse 0x1000"]);
     }
 }
