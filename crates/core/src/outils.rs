@@ -1,3 +1,4 @@
+//! crates/core/src/outils.rs
 //! Lancement commun des outils externes, avec limite de temps.
 
 use std::{fs, fs::File, path::Path, process::Command, time::Duration};
