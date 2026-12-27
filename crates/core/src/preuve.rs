@@ -1,6 +1,7 @@
 //! crates/core/src/preuve.rs
 
 use crate::regles::{Constat, Niveau};
+use crate::die::Detection;
 
 /// Format commun des résultats : Fait / Preuve / Source / Limite.
 #[derive(serde::Serialize)]
@@ -24,6 +25,21 @@ impl From<&Constat> for Element {
             limite: "Un import présent ne prouve pas que la fonction est appelée.".to_string(),
             niveau: Some(c.niveau),
             explication: c.explication.clone(),
+        }
+    }
+}
+
+pub const SOURCE_DIEC: &str = "Detect It Easy";
+
+impl From<&Detection> for Element {
+    fn from(d: &Detection) -> Self {
+        Element {
+            fait : format!("{} : {}", d.genre, d.nom),
+            preuves: vec![format!("version : {}", d.version)],
+            source: SOURCE_DIEC,
+            limite: "Reconnaissance par signatures : elles peuvent être imitées ou effacées.".to_string(),
+            niveau: None,
+            explication: "Indice sur la façon dont le programme a été construit ou protégé.".to_string(),
         }
     }
 }
