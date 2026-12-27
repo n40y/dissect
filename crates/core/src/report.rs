@@ -1,6 +1,6 @@
 //! Rapport unique d'une analyse, écrit en JSON.
 
-use crate::{capa, die, floss, loader, outils, regles};
+use crate::{capa, die, floss, loader, outils, regles, preuve};
 use anyhow::Result;
 use serde::Serialize;
 use std::{collections::BTreeMap, path::Path, time::SystemTime};
@@ -14,6 +14,7 @@ pub struct Rapport {
     pub fichier: String,
     pub binaire: loader::InfoBinaire,
     pub constats: Vec<ConstatRapport>,
+    pub elements: Vec<preuve::Element>,
     pub detections: Vec<die::Detection>,
     pub capacites: Vec<capa::Capacite>,
     pub chaines: Chaines,
@@ -53,10 +54,15 @@ pub fn construire(
 ) -> Result<Rapport> {
     let binaire = loader::analyser(fichier)?;
     let regles = regles::charger(fichier_regles)?;
-    let constats = regles::evaluer(&binaire.imports, &regles)
-        .into_iter()
-        .map(|constat| ConstatRapport { statut: "déduit", constat })
-        .collect();
+    let constats: Vec<ConstatRapport> = regles::evaluer(&binaire.imports, &regles)
+    .into_iter()
+    .map(|constat| ConstatRapport { statut: "déduit", constat })
+    .collect();
+
+    let elements: Vec<preuve::Element> = constats
+    .iter()
+    .map(|c| preuve::Element::from(&c.constat))
+    .collect();
 
     let mut angles_morts = Vec::new();
     let mut outils_lances = Vec::new();
@@ -118,6 +124,7 @@ pub fn construire(
         fichier: fichier.display().to_string(),
         binaire,
         constats,
+        elements,
         detections,
         capacites,
         chaines,
