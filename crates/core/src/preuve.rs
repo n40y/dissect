@@ -4,6 +4,8 @@ use crate::regles::{Constat, Niveau};
 use crate::die::Detection;
 use crate::capa::Capacite;
 use crate::floss::{self, Chaine};
+use crate::yara::Correspondance;
+
 
 /// Format commun des résultats : Fait / Preuve / Source / Limite.
 #[derive(serde::Serialize)]
@@ -71,6 +73,7 @@ impl From<&Capacite> for Element {
     }
 }
 
+
 pub const SOURCE_FLOSS: &str = "FLOSS";
 
 const LIMITE_ADRESSE: &str = "Ce texte peut ressembler à une adresse sans en être une, et rien ne prouve que le programme la contacte.";
@@ -113,6 +116,25 @@ impl From<&Chaine> for Element {
         }
     }
 }
+
+
+pub const SOURCE_YARA: &str = "YARA-X";
+
+impl From<&Correspondance> for Element {
+    fn from(c: &Correspondance) -> Self {
+        Element {
+            fait: format!("Règle YARA correspondante : {}", c.regle),
+            preuves: c.motifs.iter()
+                .map(|m| format!("{} au décalage 0x{:x} : {}", m.identifiant, m.decalage, m.texte))
+                .collect(),
+            source: SOURCE_YARA,
+            limite: "Un motif présent ne prouve pas que le fichier est malveillant.".to_string(),
+            niveau: None,
+            explication: "Le fichier contient les motifs décrits par cette règle.".to_string(),
+        }
+    }
+}
+
 
 #[cfg(test)]
 mod tests {

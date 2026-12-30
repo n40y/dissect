@@ -11,6 +11,7 @@ pub mod report;
 pub mod outils;
 pub mod preuve;
 pub mod xor;
+pub mod yara;
 
 // pub mod cfg;
 // pub mod ir;

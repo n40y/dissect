@@ -1,7 +1,7 @@
 //! crates/core/src/report.rs
 //! Rapport unique d'une analyse, écrit en JSON.
 
-use crate::{capa, die, floss, loader, outils, regles, preuve};
+use crate::{capa, die, floss, loader, outils, regles, preuve, yara};
 use anyhow::Result;
 use serde::Serialize;
 use std::{collections::BTreeMap, path::Path, time::SystemTime};
@@ -19,6 +19,7 @@ pub struct Rapport {
     pub detections: Vec<die::Detection>,
     pub capacites: Vec<capa::Capacite>,
     pub chaines: Chaines,
+    pub correspondances: Vec<yara::Correspondance>,
     pub outils: Vec<Outil>,
     pub angles_morts: Vec<String>,
 }
@@ -119,6 +120,17 @@ pub fn construire(
             .map(preuve::Element::from),
     );
 
+    suivi("yara");
+    // rules/imports.toml -> rules/yara
+    let dossier_yara = fichier_regles.with_file_name("yara");
+    let resultat = yara::lancer(fichier, &dossier_yara, dossier_brut);
+    outils_lances.push(decrire("yr", resultat.is_ok()));
+    let correspondances = resultat.unwrap_or_else(|e| {
+        angles_morts.push(e);
+        Vec::new()
+    });
+    elements.extend(correspondances.iter().map(preuve::Element::from));
+
     if binaire.imports.iter().any(|i| i.fonction == "GetProcAddress") {
         angles_morts.push(
             "GetProcAddress est importé : des fonctions peuvent être résolues à l'exécution, \
@@ -128,7 +140,7 @@ pub fn construire(
     }
 
     Ok(Rapport {
-        version_schema: 5,
+        version_schema: 6,
         version_dissect: env!("CARGO_PKG_VERSION"),
         analyse_le: SystemTime::now()
             .duration_since(SystemTime::UNIX_EPOCH)
@@ -141,6 +153,7 @@ pub fn construire(
         detections,
         capacites,
         chaines,
+        correspondances,
         outils: outils_lances,
         angles_morts,
     })

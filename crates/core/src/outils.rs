@@ -1,20 +1,29 @@
 //! crates/core/src/outils.rs
 //! Lancement commun des outils externes, avec limite de temps.
 
-use std::{fs, fs::File, path::Path, process::Command, time::Duration};
+use std::{ffi::OsStr, fs, fs::File, path::Path, process::Command, time::Duration};
 use wait_timeout::ChildExt;
 
-/// Lance `nom -j fichier`, écrit `nom.json` et `nom.log` dans `dossier`,
-/// puis renvoie le contenu du JSON.
+/// Lance `nom -j fichier` (diec, capa, floss).
 pub fn lancer_json(nom: &str, fichier: &Path, dossier: &Path, limite_s: u64) -> Result<String, String> {
+    lancer_commande(nom, &[OsStr::new("-j"), fichier.as_os_str()], dossier, limite_s)
+}
+
+/// Lance `nom` avec ses arguments, écrit `nom.json` et `nom.log` dans `dossier`,
+/// puis renvoie le contenu du JSON.
+pub fn lancer_commande(
+    nom: &str,
+    arguments: &[&OsStr],
+    dossier: &Path,
+    limite_s: u64,
+) -> Result<String, String> {
     fs::create_dir_all(dossier).map_err(|e| e.to_string())?;
     let sortie = dossier.join(format!("{nom}.json"));
     let journal = dossier.join(format!("{nom}.log"));
 
     // Sorties vers des fichiers : un gros JSON ne bloque pas le processus
     let mut enfant = Command::new(nom)
-        .arg("-j")
-        .arg(fichier)
+        .args(arguments)
         .stdout(File::create(&sortie).map_err(|e| e.to_string())?)
         .stderr(File::create(&journal).map_err(|e| e.to_string())?)
         .spawn()
