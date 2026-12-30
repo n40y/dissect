@@ -1,3 +1,4 @@
+//! crates/core/src/report.rs
 //! Rapport unique d'une analyse, écrit en JSON.
 
 use crate::{capa, die, floss, loader, outils, regles, preuve};
