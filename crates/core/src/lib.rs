@@ -10,6 +10,7 @@ pub mod floss;
 pub mod report;
 pub mod outils;
 pub mod preuve;
+pub mod xor;
 
 // pub mod cfg;
 // pub mod ir;
